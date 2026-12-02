@@ -247,34 +247,383 @@ MathJax.Hub.Config({
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(mark);
 })();
 </script>
-<!-- Vanta.js animated globe background (hero section) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"
-  integrity="sha512-334uBDwY0iZ2TklV1OtDtBW9vp7jjP7SWRzT7Ehu1fdtPIjTpCwTSFb8HI/YBau9L1/kRBEOALrS229Kry4yFQ=="
-  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.globe.min.js"
-  integrity="sha512-cfeQlKIIaFDUyrmXLF3uv1DSprgNRSSptQF6lyPPmsnXhR2M8qtQ4B6pMQJE3BePiGHRefNCVO4u5/FUSzMkbQ=="
-  crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<!-- Hero background: vehicles performing autonomous tasks (plain canvas, no libraries) -->
 <script>
-// Animated globe behind the hero, colored to match the site's navy/blue
-// palette (see :root in main.css). The hero stays dark navy in both site
-// themes, so it looks the same with either theme. The hero gradient remains
-// as a fallback if the CDN scripts fail to load.
-if (window.VANTA && document.getElementById("vanta-bg")) {
-    VANTA.GLOBE({
-        el: "#vanta-bg",
-        mouseControls: true,
-        touchControls: true,
-        gyroControls: false,
-        minHeight: 200.00,
-        minWidth: 200.00,
-        scale: 1.00,
-        scaleMobile: 1.00,
-        color: 0x3b82f6,           /* --accent2: globe wireframe / dots */
-        color2: 0x2563eb,          /* --accent: secondary dot color */
-        backgroundColor: 0x0a1628, /* --navy: matches hero gradient start */
-        size: 1.10
-    });
-}
+// Hero background: autonomous vehicles performing tasks from my research:
+// path following, interception by proportional navigation, cooperative payload
+// transport, formation by consensus, trajectory tracking, and obstacle
+// avoidance with a safety margin. Plain canvas, no external libraries.
+(function () {
+  var host = document.getElementById('vanta-bg');
+  if (!host || !document.createElement('canvas').getContext) return;
+  var cv = document.createElement('canvas');
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+  host.appendChild(cv);
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, T = 0, running = true, last = 0, tasks = [];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var BODY = 'rgba(191,219,254,0.95)', GUIDE = 'rgba(147,197,253,0.26)', AMBER = '251,191,36';
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function wrap(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+  function dist(a, b) { return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); }
+  function veh(type, x, y, psi, v) { return { type: type, x: x, y: y, psi: psi, v: v, trail: [] }; }
+  function mark(a, max) {
+    var t = a.trail, n = t.length;
+    if (!n || Math.abs(t[n - 2] - a.x) + Math.abs(t[n - 1] - a.y) > 4) {
+      t.push(a.x, a.y);
+      if (t.length > (max || 120)) t.splice(0, 2);
+    }
+  }
+  // Unicycle model with a bounded turn rate
+  function steer(a, psid, dt, rmax) {
+    a.psi += clamp(2.6 * wrap(psid - a.psi), -rmax, rmax) * dt;
+    a.x += a.v * Math.cos(a.psi) * dt;
+    a.y += a.v * Math.sin(a.psi) * dt;
+  }
+
+  // ---------- Vehicle outlines (top view, nose along +x, about 24 px long)
+  function mirror(half) {
+    ctx.beginPath(); ctx.moveTo(half[0][0], half[0][1]);
+    for (var i = 1; i < half.length; i++) ctx.lineTo(half[i][0], half[i][1]);
+    for (i = half.length - 1; i >= 0; i--) ctx.lineTo(half[i][0], -half[i][1]);
+    ctx.closePath();
+  }
+  var SHAPES = {
+    plane: function () {
+      mirror([[12, 0], [8, -1.7], [2, -1.9], [-1, -12], [-4, -12], [-3, -1.9], [-8, -1.6], [-10, -5.5], [-12.5, -5.5], [-11.5, 0]]);
+      ctx.fill();
+    },
+    missile: function () {
+      mirror([[14, 0], [10, -1.7], [2, -1.7], [0, -4.5], [-2, -4.5], [-1.5, -1.7], [-8, -1.7], [-11, -5], [-13, -5], [-12.5, 0]]);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(' + AMBER + ',0.85)';
+      ctx.beginPath(); ctx.moveTo(-12.5, -1.2); ctx.lineTo(-17, 0); ctx.lineTo(-12.5, 1.2); ctx.closePath(); ctx.fill();
+    },
+    quad: function () {
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, 6); ctx.moveTo(-6, 6); ctx.lineTo(6, -6); ctx.stroke();
+      for (var i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.arc(i < 2 ? 6.5 : -6.5, i % 2 ? 6.5 : -6.5, 4, 0, 2 * Math.PI); ctx.stroke();
+      }
+      ctx.fillRect(-2.8, -2.8, 5.6, 5.6);
+      ctx.beginPath(); ctx.arc(4, 0, 1.4, 0, 2 * Math.PI); ctx.fill();
+    },
+    boat: function () {
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.quadraticCurveTo(7, -5.5, 0, -5.5); ctx.lineTo(-10, -5);
+      ctx.lineTo(-10, 5); ctx.lineTo(0, 5.5); ctx.quadraticCurveTo(7, 5.5, 13, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(10,22,40,0.75)'; ctx.fillRect(-6, -2.8, 7, 5.6);
+    },
+    rover: function () {
+      ctx.fillStyle = 'rgba(147,197,253,0.75)';
+      [[6, -6.5], [6, 6.5], [-6, -6.5], [-6, 6.5]].forEach(function (w) { ctx.fillRect(w[0] - 2.8, w[1] - 1.4, 5.6, 2.8); });
+      ctx.fillStyle = BODY;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-10, -5, 21, 10, 3); else ctx.rect(-10, -5, 21, 10);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(10,22,40,0.7)'; ctx.fillRect(3, -3.6, 3.2, 7.2);
+    }
+  };
+  function drawVeh(a, s) {
+    s = s || 1.3;
+    ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.psi); ctx.scale(s, s);
+    ctx.fillStyle = BODY; ctx.strokeStyle = BODY;
+    ctx.shadowColor = 'rgba(96,165,250,0.8)'; ctx.shadowBlur = 8;
+    SHAPES[a.type]();
+    ctx.restore();
+  }
+  function drawTrail(a, rgb, amax) {
+    var t = a.trail, n = t.length / 2;
+    rgb = rgb || '59,130,246'; amax = amax || 0.75;
+    ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (var k = 1; k < n; k++) {
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (amax * k / n).toFixed(3) + ')';
+      ctx.beginPath(); ctx.moveTo(t[2 * k - 2], t[2 * k - 1]); ctx.lineTo(t[2 * k], t[2 * k + 1]); ctx.stroke();
+    }
+    if (n) {
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + amax + ')';
+      ctx.beginPath(); ctx.moveTo(t[2 * n - 2], t[2 * n - 1]); ctx.lineTo(a.x, a.y); ctx.stroke();
+    }
+  }
+  function dashed(build, color) {
+    ctx.save(); ctx.setLineDash([3, 7]); ctx.lineWidth = 1; ctx.strokeStyle = color || GUIDE;
+    ctx.beginPath(); build(); ctx.stroke(); ctx.restore();
+  }
+  function link(a, b, alpha) {
+    ctx.strokeStyle = 'rgba(147,197,253,' + alpha.toFixed(3) + ')'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Slow Lissajous wander over the whole banner (fractions of W and H)
+  function wander(t, fx, fy, px, py, mx, my) {
+    mx = mx || 0.42; my = my || 0.36;
+    return { x: W * (0.5 + mx * Math.sin(fx * t + px)), y: H * (0.5 + my * Math.sin(fy * t + py)),
+             vx: W * mx * fx * Math.cos(fx * t + px), vy: H * my * fy * Math.cos(fy * t + py) };
+  }
+  function edgeX(dir) { return dir > 0 ? -40 : W + 40; }
+
+  // ---------- 1. Path following: fixed-wing UAV converging onto a fresh reference path each pass
+  function PathFollow() {
+    var p, a;
+    function py(x) { return p.y0 + p.A * Math.sin(p.k * x + p.ph); }
+    function spawn(x0) {
+      var dir = Math.random() < 0.5 ? 1 : -1;
+      p = { y0: H * rnd(0.1, 0.9), A: H * rnd(0.03, 0.06), k: 2 * Math.PI / (W * rnd(0.6, 1)), ph: rnd(0, 6), dir: dir };
+      var x = x0 === undefined ? edgeX(dir) : x0;
+      var off = H * 0.14 * (p.y0 > H / 2 ? -1 : 1);
+      a = veh('plane', x, py(x) + off, dir > 0 ? 0 : Math.PI, 50);
+    }
+    spawn(rnd(0.1, 0.4) * W);
+    return {
+      step: function (dt) {
+        var chi = Math.atan(p.A * p.k * Math.cos(p.k * a.x + p.ph));
+        if (p.dir < 0) chi += Math.PI;
+        var e = (a.y - py(a.x)) * Math.cos(chi) * p.dir;
+        steer(a, chi - p.dir * Math.atan(e / (H * 0.05)), dt, 1.2); mark(a, 160);
+        if (a.x > W + 60 || a.x < -60) spawn();
+      },
+      draw: function () {
+        dashed(function () { for (var x = 0; x <= W + 8; x += 8) { if (x) ctx.lineTo(x, py(x)); else ctx.moveTo(x, py(x)); } });
+        drawTrail(a); drawVeh(a);
+      }
+    };
+  }
+
+  // ---------- 2. Interception: missile under proportional navigation vs. a weaving aircraft
+  function Intercept() {
+    var tg, m, boom = null, launchAt, ph, dir;
+    function reset() {
+      dir = Math.random() < 0.5 ? 1 : -1;
+      tg = veh('plane', edgeX(dir), H * rnd(0.15, 0.85), dir > 0 ? 0 : Math.PI, 44);
+      m = null; ph = rnd(0, 6); launchAt = T + rnd(1.5, 3.5);
+    }
+    reset();
+    return {
+      step: function (dt) {
+        steer(tg, (dir > 0 ? 0 : Math.PI) + 0.4 * Math.sin(1.1 * T + ph), dt, 0.9); mark(tg, 110);
+        var prog = dir > 0 ? tg.x / W : 1 - tg.x / W;
+        if (!m && T > launchAt && prog > 0.05 && prog < 0.5) {
+          var fromTop = tg.y > H / 2;
+          m = veh('missile', W * rnd(0.25, 0.75), fromTop ? -20 : H + 20, 0, 100);
+          m.lam = Math.atan2(tg.y - m.y, tg.x - m.x); m.psi = m.lam - 0.35 * dir;
+        }
+        if (m) {
+          var lam = Math.atan2(tg.y - m.y, tg.x - m.x);
+          var lamDot = wrap(lam - m.lam) / Math.max(dt, 1e-3); m.lam = lam;
+          m.psi += clamp(4 * lamDot, -3, 3) * dt;                    // PN with N = 4
+          m.x += m.v * Math.cos(m.psi) * dt; m.y += m.v * Math.sin(m.psi) * dt; mark(m, 110);
+          if (dist(m, tg) < 11) { boom = { x: tg.x, y: tg.y, t0: T }; reset(); }
+          else if (m.y < -80 || m.y > H + 80 || m.x < -80 || m.x > W + 80) m = null;
+        }
+        if (tg.x > W + 60 || tg.x < -60) reset();
+      },
+      draw: function () {
+        if (m) {
+          dashed(function () { ctx.moveTo(m.x, m.y); ctx.lineTo(tg.x, tg.y); }, 'rgba(' + AMBER + ',0.3)');
+          drawTrail(m, '147,197,253', 0.6); drawVeh(m);
+        }
+        drawTrail(tg); drawVeh(tg);
+        if (boom) {
+          var age = T - boom.t0;
+          if (age > 1) boom = null;
+          else {
+            ctx.strokeStyle = 'rgba(' + AMBER + ',' + (0.9 * (1 - age)).toFixed(3) + ')'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(boom.x, boom.y, 4 + 34 * age, 0, 2 * Math.PI); ctx.stroke();
+          }
+        }
+      }
+    };
+  }
+
+  // ---------- 3. Cooperative payload transport: three quadrotors carrying a slung load across the banner
+  function Transport() {
+    var R = 26, t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6);
+    var c = veh('quad', 0, 0, 0, 0), quads = [0, 1, 2].map(function () { return veh('quad', 0, 0, 0, 0); });
+    function place() {
+      var w = wander(T + t0, 0.07, 0.11, px, pyy);
+      c.x = w.x; c.y = w.y; c.psi = Math.atan2(w.vy, w.vx);
+      quads.forEach(function (q, i) {
+        var g = c.psi + Math.PI / 3 + i * 2 * Math.PI / 3;
+        q.x = c.x + R * Math.cos(g); q.y = c.y + R * Math.sin(g); q.psi = c.psi;
+      });
+    }
+    place();
+    return {
+      step: function () { place(); mark(c, 140); },
+      draw: function () {
+        drawTrail(c, '59,130,246', 0.4);
+        quads.forEach(function (q) { link(q, c, 0.55); });
+        ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.psi);
+        ctx.fillStyle = 'rgba(' + AMBER + ',0.8)'; ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
+        quads.forEach(function (q) { drawVeh(q, 1.05); });
+      }
+    };
+  }
+
+  // ---------- 4. Formation by consensus: quadrotors spread out, then regroup and fly across the banner
+  function Formation() {
+    var t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6), mode = 'form', until = T + 10;
+    var slots = [[28, 0], [0, -26], [0, 26], [-28, 0]], q = [], targets = [];
+    var g0 = wander(T + t0, 0.09, 0.13, px, pyy);
+    for (var i = 0; i < 4; i++) q.push(veh('quad', g0.x + rnd(-60, 60), g0.y + rnd(-50, 50), rnd(-3, 3), 0));
+    function spread(g) {
+      targets = q.map(function () {
+        return { x: clamp(g.x + rnd(-0.1, 0.1) * W, 20, W - 20), y: clamp(g.y + rnd(-0.2, 0.2) * H, 20, H - 20) };
+      });
+      mode = 'spread'; until = T + 4;
+    }
+    return {
+      step: function (dt) {
+        var g = wander(T + t0, 0.09, 0.13, px, pyy), gp = Math.atan2(g.vy, g.vx);
+        if (T > until) { if (mode === 'form') spread(g); else { mode = 'form'; until = T + 10; } }
+        q.forEach(function (a, i) {
+          var vx, vy;
+          if (mode === 'form') {
+            var s = slots[i];
+            vx = g.vx + 1.1 * (g.x + s[0] * Math.cos(gp) - s[1] * Math.sin(gp) - a.x);
+            vy = g.vy + 1.1 * (g.y + s[0] * Math.sin(gp) + s[1] * Math.cos(gp) - a.y);
+          } else {
+            vx = 0.9 * (targets[i].x - a.x); vy = 0.9 * (targets[i].y - a.y);
+          }
+          var sp = Math.sqrt(vx * vx + vy * vy);
+          if (sp > 60) { vx *= 60 / sp; vy *= 60 / sp; sp = 60; }
+          a.x += vx * dt; a.y += vy * dt;
+          if (sp > 4) a.psi += clamp(4 * wrap(Math.atan2(vy, vx) - a.psi), -4, 4) * dt;
+          mark(a, 60);
+        });
+      },
+      draw: function () {
+        for (var i = 0; i < q.length; i++) for (var j = i + 1; j < q.length; j++) {
+          var d = dist(q[i], q[j]); if (d < 160) link(q[i], q[j], 0.35 * (1 - d / 160));
+        }
+        q.forEach(function (a) { drawTrail(a, '59,130,246', 0.45); drawVeh(a, 1.05); });
+      }
+    };
+  }
+
+  // ---------- 5. Trajectory tracking: a surface vessel tracking a reference on a figure-8 that drifts across
+  function Tracking() {
+    var a = W * 0.08, b = H * 0.09, w = 0.32, ph = rnd(0, 6), t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6), boat;
+    function centre() { return wander(T + t0, 0.045, 0.07, px, pyy, 0.36, 0.28); }
+    function ref() { var c = centre(), s = w * T + ph; return { x: c.x + a * Math.sin(s), y: c.y + b * Math.sin(2 * s) }; }
+    var r0 = ref(); boat = veh('boat', r0.x - 50, r0.y + 30, 0, 20);
+    return {
+      step: function (dt) {
+        var r = ref(), d = dist(boat, r);
+        boat.v = clamp(24 + 0.9 * d, 12, 65);
+        if (d > 2) steer(boat, Math.atan2(r.y - boat.y, r.x - boat.x), dt, 1.6);
+        mark(boat, 120);
+      },
+      draw: function () {
+        var c = centre();
+        dashed(function () {
+          for (var k = 0; k <= 64; k++) {
+            var s = k / 64 * 2 * Math.PI, x = c.x + a * Math.sin(s), y = c.y + b * Math.sin(2 * s);
+            if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          }
+        });
+        var r = ref();
+        ctx.strokeStyle = 'rgba(' + AMBER + ',0.8)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(r.x, r.y, 4.5, 0, 2 * Math.PI); ctx.stroke();
+        drawTrail(boat); drawVeh(boat, 1.15);
+      }
+    };
+  }
+
+  // ---------- 6. Safety-critical navigation: rover to goals anywhere, with an obstacle placed on each route
+  function Safety() {
+    var margin = 12, O, goal, wait = 0, born = 0;
+    var rv = veh('rover', W * rnd(0.1, 0.9), H * rnd(0.15, 0.85), rnd(-3, 3), 32);
+    function newLeg() {
+      var gx, gy, tries = 0;
+      do { gx = W * rnd(0.06, 0.94); gy = H * rnd(0.12, 0.88); tries++; }
+      while (tries < 20 && Math.sqrt((gx - rv.x) * (gx - rv.x) + (gy - rv.y) * (gy - rv.y)) < W * 0.25);
+      goal = { x: gx, y: gy };
+      var f = rnd(0.45, 0.6), r = Math.max(13, H * 0.045);
+      var nx = -(gy - rv.y), ny = gx - rv.x, nl = Math.sqrt(nx * nx + ny * ny) || 1, side = rnd(-0.25, 0.25) * r;
+      O = { x: rv.x + f * (gx - rv.x) + side * nx / nl, y: rv.y + f * (gy - rv.y) + side * ny / nl, r: r };
+      born = T;
+    }
+    newLeg();
+    return {
+      step: function (dt) {
+        if (wait > 0) { wait -= dt; if (wait <= 0) newLeg(); return; }
+        if (dist(rv, goal) < 6) { wait = 1.2; return; }
+        var hd = Math.atan2(goal.y - rv.y, goal.x - rv.x), ux = Math.cos(hd), uy = Math.sin(hd);
+        var ox = rv.x - O.x, oy = rv.y - O.y, d = Math.sqrt(ox * ox + oy * oy) || 1, nx = ox / d, ny = oy / d;
+        var h = d - (O.r + margin), un = ux * nx + uy * ny;
+        if (h < 28 && un < 0) {                                   // safety filter near the margin
+          var al = clamp(1 - h / 28, 0, 1.4);
+          ux -= al * un * nx; uy -= al * un * ny;
+          ux += al * 0.7 * -ny; uy += al * 0.7 * nx;
+        }
+        steer(rv, Math.atan2(uy, ux), dt, 2.2); mark(rv, 100);
+      },
+      draw: function () {
+        var fade = clamp((T - born) / 0.8, 0, 1) * (wait > 0 ? clamp(wait / 1.2, 0, 1) : 1);
+        ctx.fillStyle = 'rgba(' + AMBER + ',' + (0.12 * fade).toFixed(3) + ')';
+        ctx.strokeStyle = 'rgba(' + AMBER + ',' + (0.5 * fade).toFixed(3) + ')'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(O.x, O.y, O.r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        dashed(function () { ctx.arc(O.x, O.y, O.r + margin, 0, 2 * Math.PI); }, 'rgba(' + AMBER + ',' + (0.35 * fade).toFixed(3) + ')');
+        ctx.strokeStyle = 'rgba(147,197,253,' + (0.7 * fade).toFixed(3) + ')'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(goal.x, goal.y); ctx.lineTo(goal.x, goal.y - 14); ctx.stroke();
+        ctx.fillStyle = 'rgba(147,197,253,' + (0.7 * fade).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(goal.x, goal.y - 14); ctx.lineTo(goal.x + 9, goal.y - 11); ctx.lineTo(goal.x, goal.y - 8); ctx.closePath(); ctx.fill();
+        drawTrail(rv); drawVeh(rv, 1.15);
+      }
+    };
+  }
+
+  // ---------- Loop
+  function build() {
+    T = 0;
+    tasks = [PathFollow(), Intercept(), Transport(), Formation(), Tracking(), Safety()];
+    for (var s = 0; s < 180; s++) stepAll(1 / 30);          // start mid-action
+  }
+  function stepAll(dt) { T += dt; for (var i = 0; i < tasks.length; i++) tasks[i].step(dt); }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < tasks.length; i++) tasks[i].draw();
+    // Soften everything behind the text column so the name and links stay clear
+    if (W > 700) {
+      var g = ctx.createLinearGradient(0, 0, W * 0.62, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.72, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g; ctx.fillRect(0, 0, W * 0.62, H); ctx.restore();
+    } else {                                  // narrow screens: text spans the full width
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+
+  function resize() {
+    var r = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (r.width < 1 || r.height < 1) return;
+    var rebuild = !W || Math.abs(r.width - W) > 40 || Math.abs(r.height - H) > 40;
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (rebuild) build();
+    draw();
+  }
+  function frame(t) {
+    if (!running) return;
+    var dt = last ? Math.min((t - last) / 1000, 0.05) : 1 / 60;
+    last = t; stepAll(dt); draw();
+    requestAnimationFrame(frame);
+  }
+  function start() { if (!running && !reduce) { running = true; last = 0; requestAnimationFrame(frame); } }
+  function stop() { running = false; }
+
+  resize();
+  window.addEventListener('resize', resize);
+  if (reduce) { running = false; return; }
+  requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) { if (es[0].isIntersecting) start(); else stop(); }).observe(host);
+  }
+})();
 </script>
 </div> <!-- <div id="layout-content"> -->
 <div id="footer-container">
@@ -311,7 +660,7 @@ if (window.VANTA && document.getElementById("vanta-bg")) {
   </div>
   <div class="footer-copy">&copy; 2026 Saurabh Kumar. All rights reserved.</div>
 </div>
-Page generated December 2<sup>nd</sup> 2026  05:32PM (Time Zone: India Standard Time), by <a href="https://github.com/wsshin/jemdoc_mathjax">jemdoc+MathJax</a>.
+Page generated December 2<sup>nd</sup> 2026  06:10PM (Time Zone: India Standard Time), by <a href="https://github.com/wsshin/jemdoc_mathjax">jemdoc+MathJax</a>.
 </div> <!-- <div id="footer-text"> -->
 </div> <!-- <div id="footer"> -->
 </div> <!-- <div id="footer-container"> -->

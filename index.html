@@ -326,7 +326,7 @@ MathJax.Hub.Config({
     }
   };
   function drawVeh(a, s) {
-    s = s || 1.3;
+    s = s || 1.7;
     ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.psi); ctx.scale(s, s);
     ctx.fillStyle = BODY; ctx.strokeStyle = BODY;
     ctx.shadowColor = 'rgba(96,165,250,0.8)'; ctx.shadowBlur = 8;
@@ -413,7 +413,7 @@ MathJax.Hub.Config({
           var lamDot = wrap(lam - m.lam) / Math.max(dt, 1e-3); m.lam = lam;
           m.psi += clamp(4 * lamDot, -3, 3) * dt;                    // PN with N = 4
           m.x += m.v * Math.cos(m.psi) * dt; m.y += m.v * Math.sin(m.psi) * dt; mark(m, 110);
-          if (dist(m, tg) < 11) { boom = { x: tg.x, y: tg.y, t0: T }; reset(); }
+          if (dist(m, tg) < 14) { boom = { x: tg.x, y: tg.y, t0: T }; reset(); }
           else if (m.y < -80 || m.y > H + 80 || m.x < -80 || m.x > W + 80) m = null;
         }
         if (tg.x > W + 60 || tg.x < -60) reset();
@@ -438,7 +438,7 @@ MathJax.Hub.Config({
 
   // ---------- 3. Cooperative payload transport: three quadrotors carrying a slung load across the banner
   function Transport() {
-    var R = 26, t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6);
+    var R = 34, t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6);
     var c = veh('quad', 0, 0, 0, 0), quads = [0, 1, 2].map(function () { return veh('quad', 0, 0, 0, 0); });
     function place() {
       var w = wander(T + t0, 0.07, 0.11, px, pyy);
@@ -455,9 +455,9 @@ MathJax.Hub.Config({
         drawTrail(c, '59,130,246', 0.4);
         quads.forEach(function (q) { link(q, c, 0.55); });
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.psi);
-        ctx.fillStyle = 'rgba(' + AMBER + ',0.8)'; ctx.fillRect(-5, -5, 10, 10);
+        ctx.fillStyle = 'rgba(' + AMBER + ',0.8)'; ctx.fillRect(-6.5, -6.5, 13, 13);
         ctx.restore();
-        quads.forEach(function (q) { drawVeh(q, 1.05); });
+        quads.forEach(function (q) { drawVeh(q, 1.4); });
       }
     };
   }
@@ -465,7 +465,7 @@ MathJax.Hub.Config({
   // ---------- 4. Formation by consensus: quadrotors spread out, then regroup and fly across the banner
   function Formation() {
     var t0 = rnd(0, 100), px = rnd(0, 6), pyy = rnd(0, 6), mode = 'form', until = T + 10;
-    var slots = [[28, 0], [0, -26], [0, 26], [-28, 0]], q = [], targets = [];
+    var slots = [[38, 0], [0, -35], [0, 35], [-38, 0]], q = [], targets = [];
     var g0 = wander(T + t0, 0.09, 0.13, px, pyy);
     for (var i = 0; i < 4; i++) q.push(veh('quad', g0.x + rnd(-60, 60), g0.y + rnd(-50, 50), rnd(-3, 3), 0));
     function spread(g) {
@@ -498,7 +498,7 @@ MathJax.Hub.Config({
         for (var i = 0; i < q.length; i++) for (var j = i + 1; j < q.length; j++) {
           var d = dist(q[i], q[j]); if (d < 160) link(q[i], q[j], 0.35 * (1 - d / 160));
         }
-        q.forEach(function (a) { drawTrail(a, '59,130,246', 0.45); drawVeh(a, 1.05); });
+        q.forEach(function (a) { drawTrail(a, '59,130,246', 0.45); drawVeh(a, 1.4); });
       }
     };
   }
@@ -527,14 +527,14 @@ MathJax.Hub.Config({
         var r = ref();
         ctx.strokeStyle = 'rgba(' + AMBER + ',0.8)'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(r.x, r.y, 4.5, 0, 2 * Math.PI); ctx.stroke();
-        drawTrail(boat); drawVeh(boat, 1.15);
+        drawTrail(boat); drawVeh(boat, 1.5);
       }
     };
   }
 
   // ---------- 6. Safety-critical navigation: rover to goals anywhere, with an obstacle placed on each route
   function Safety() {
-    var margin = 12, O, goal, wait = 0, born = 0;
+    var margin = 16, O, goal, wait = 0, born = 0;
     var rv = veh('rover', W * rnd(0.1, 0.9), H * rnd(0.15, 0.85), rnd(-3, 3), 32);
     function newLeg() {
       var gx, gy, tries = 0;
@@ -571,7 +571,7 @@ MathJax.Hub.Config({
         ctx.beginPath(); ctx.moveTo(goal.x, goal.y); ctx.lineTo(goal.x, goal.y - 14); ctx.stroke();
         ctx.fillStyle = 'rgba(147,197,253,' + (0.7 * fade).toFixed(3) + ')';
         ctx.beginPath(); ctx.moveTo(goal.x, goal.y - 14); ctx.lineTo(goal.x + 9, goal.y - 11); ctx.lineTo(goal.x, goal.y - 8); ctx.closePath(); ctx.fill();
-        drawTrail(rv); drawVeh(rv, 1.15);
+        drawTrail(rv); drawVeh(rv, 1.5);
       }
     };
   }
@@ -660,7 +660,7 @@ MathJax.Hub.Config({
   </div>
   <div class="footer-copy">&copy; 2026 Saurabh Kumar. All rights reserved.</div>
 </div>
-Page generated December 2<sup>nd</sup> 2026  06:10PM (Time Zone: India Standard Time), by <a href="https://github.com/wsshin/jemdoc_mathjax">jemdoc+MathJax</a>.
+Page generated December 2<sup>nd</sup> 2026  06:12PM (Time Zone: India Standard Time), by <a href="https://github.com/wsshin/jemdoc_mathjax">jemdoc+MathJax</a>.
 </div> <!-- <div id="footer-text"> -->
 </div> <!-- <div id="footer"> -->
 </div> <!-- <div id="footer-container"> -->

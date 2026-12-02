@@ -837,6 +837,13 @@ div#member p { text-align: center; margin: 0; padding: 0; font-size: 0.8rem; col
 }
 .hero-dept a:hover { color: #bfdbfe; text-decoration: underline; }
 
+.hero-dept:has(+ .hero-inst) { margin-bottom: 0.3rem; }
+.hero-inst {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.78);
+  margin-bottom: 0.85rem;
+}
+
 .hero-bio {
   color: rgba(255,255,255,0.72);
   font-size: 0.95rem;

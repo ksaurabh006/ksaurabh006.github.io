@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Optimal Control: Interactive Notes | Saurabh Kumar, IIT Bombay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive notes on optimal control: calculus of variations, the maximum principle, dynamic programming, LQR and optimal guidance.">
+<meta property="og:site_name" content="Saurabh Kumar, IIT Bombay">
+<meta property="og:title" content="Optimal Control: Interactive Notes">
+<meta property="og:description" content="Thirteen simulations on the calculus of variations, the maximum principle, dynamic programming, LQR and optimal guidance.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ksaurabh006.github.io/optimal_control/media/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://ksaurabh006.github.io/images/icon.png">
+<script>(function(){try{var t=localStorage.getItem('sk-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="oc.css">
+</head>
+<body>
+<div id="header-container"><div id="header">
+  <div id="header-text-container"><a href="https://ksaurabh006.github.io/">Dr. Saurabh Kumar</a></div>
+  <div id="main">
+    <button id="theme-toggle" type="button" aria-label="Switch between light and dark theme"></button>
+    <button class="openbtn" id="nav-open" type="button" aria-label="Open the menu" aria-controls="layout-menu" aria-expanded="false">☰</button>
+  </div>
+</div></div>
+
+<div id="layout">
+<div id="layout-menu-container"><nav id="layout-menu" aria-label="Sections">
+  <button class="closebtn" id="nav-close" type="button" aria-label="Close the menu">×</button>
+  <div class="menu-category">Optimal control</div>
+  <div class="menu-item"><a href="#top">Overview</a></div>
+  <div class="menu-item"><a href="#finite">Finite dimensions</a></div>
+  <div class="menu-item"><a href="#variations">Calculus of variations</a></div>
+  <div class="menu-item"><a href="#maximum-principle">Maximum principle</a></div>
+  <div class="menu-item"><a href="#time-optimal">Time-optimal control</a></div>
+  <div class="menu-item"><a href="#dynamic-programming">Dynamic programming</a></div>
+  <div class="menu-item"><a href="#regulator">Linear quadratic regulator</a></div>
+  <div class="menu-item"><a href="#guidance">Optimal guidance</a></div>
+  <div class="menu-item"><a href="#videos">Videos</a></div>
+  <div class="menu-item"><a href="#reading">Further reading</a></div>
+  <div class="menu-category">Site</div>
+  <div class="menu-item"><a href="https://ksaurabh006.github.io/">Home</a></div>
+  <div class="menu-item"><a href="https://ksaurabh006.github.io/teaching.html">Teaching</a></div>
+  <div class="menu-item"><a href="https://ksaurabh006.github.io/research.html">Research</a></div>
+  <div class="menu-item"><a href="https://ksaurabh006.github.io/resources.html">Resources</a></div>
+</nav></div>
+
+<div id="layout-content-container"><main id="layout-content">
+
+<div id="toptitle" data-label="Interactive notes"><span id="top"></span><h1>Optimal Control</h1></div>
+<p>Optimal control determines the input \(u(\cdot)\) that steers \(\dot x=f(t,x,u)\) at the least cost \(J=\int L\,dt+K\). Each section below states one result and provides an experiment in which it can be tested. Dots with a halo can be dragged.</p>
+
+<div class="pf-sim" id="s-race">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">The brachistochrone: which wire is fastest?<small>Beads slide from rest at A to B without friction. Drag B, or shape your own wire by its four points. Shown at half speed.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-act="relax">Improve my wire</button>
+      <button type="button" data-act="circle" class="on" aria-pressed="true">Rolling circle</button>
+      <button type="button" data-act="reset">Reset</button>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <canvas class="pf-main" role="img" aria-label="Four beads sliding from A to B along a straight line, a circular arc, a cycloid and a wire shaped by the reader"></canvas>
+  <div class="oc-bars"></div>
+  <p class="pf-note">The unknown is a curve \(y(x)\), and the descent time \(\int\sqrt{(1+y'^2)/(2gy)}\,dx\) assigns a number to each curve. The minimizer is the cycloid. Its bead stays on the rim of a circle that rolls at a constant rate. “Improve my wire” moves the four points as long as the time decreases, and the wire approaches the cycloid.</p>
+</div>
+
+<h3>One condition per chapter</h3>
+<ul class="oc-map">
+  <li><a href="#finite"><b>Finite dimensions</b><span class="q">Which point minimizes \(f\) on \(h=0\)?</span>\(\nabla f+\lambda\nabla h=0\)</a></li>
+  <li><a href="#variations"><b>Calculus of variations</b><span class="q">Which curve minimizes \(\int L(x,y,y')\,dx\)?</span>\(\tfrac{d}{dx}L_{y'}=L_y\)</a></li>
+  <li><a href="#maximum-principle"><b>Maximum principle</b><span class="q">Which input does so under \(\dot x=f(x,u)\), \(u\in U\)?</span>\(H(x^*\!,u^*\!,p^*)=\max_{u\in U}H(x^*\!,u,p^*)\)</a></li>
+  <li><a href="#dynamic-programming"><b>Dynamic programming</b><span class="q">What does it cost from every state?</span>\(-V_t=\min_u\{L+\langle V_x,f\rangle\}\)</a></li>
+  <li><a href="#regulator"><b>Linear quadratic regulator</b><span class="q">When is the feedback linear?</span>\(-\dot P=PA+A^{\mathsf T}\!P+Q-PBR^{-1}B^{\mathsf T}\!P\)</a></li>
+  <li><a href="#guidance"><b>Optimal guidance</b><span class="q">How does a missile intercept with least effort?</span>\(a_M=3\,V_c\,\dot\lambda\)</a></li>
+</ul>
+
+<section id="finite">
+<h2 class="pf-banner"><span>Chapter 1</span>Finite dimensions</h2>
+<p>At a minimum of \(f\) on the set \(h(x)=0\), \(f\) cannot decrease along any curve that stays in the set. The component \(v\) of \(\nabla f\) tangent to the set must therefore vanish, and \(\nabla f\) is a multiple of \(\nabla h\):</p>
+<div class="oc-eq">\[\nabla f(x^*)+\lambda^*\,\nabla h(x^*)=0 .\]</div>
+<div class="pf-sim" id="s-lagrange">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Lagrange multiplier<small>Drag the point along the circle \(x_1^2+x_2^2=2\). It is stationary where the red arrow vanishes.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-f="sum" class="on">\(f=x_1+x_2\)</button>
+      <button type="button" data-f="prod">\(f=x_1x_2\)</button>
+      <span class="sep"></span>
+      <button type="button" data-act="roll">Slide to a minimum</button>
+    </div>
+  </div>
+  <div class="oc-split">
+    <canvas class="pf-main" role="img" aria-label="Level curves of f, the constraint circle, and the gradients of f and h at the chosen point"></canvas>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="Value of f around the circle"></canvas>
+      <div class="pf-readout">
+        <div><span>\(f(x)\)</span><b data-r="f"></b></div>
+        <div><span>Multiplier \(\lambda\)</span><b data-r="la"></b></div>
+        <div><span>Tangential part \(\|v\|\)</span><b data-r="v"></b></div>
+        <div><span>The point is</span><b data-r="st"></b></div>
+      </div>
+    </div>
+  </div>
+  <p class="pf-note">The current level curve of \(f\) (bold blue) crosses the circle wherever \(v\neq0\), so \(f\) can be lowered by moving along the circle. At a stationary point the two curves are tangent. If the constraint is relaxed to \(h(x)=c\), the minimum changes at the rate \(-\lambda^*\). The costate of optimal control has the same meaning.</p>
+</div>
+</section>
+
+<section id="variations">
+<h2 class="pf-banner"><span>Chapters 2 and 3</span>Calculus of variations</h2>
+<h3>The first variation</h3>
+<p>The unknown is now a function. Along the line \(y+\alpha g\) of admissible curves, the cost is a function of one real variable, and its slope at \(\alpha=0\) is</p>
+<div class="oc-eq">\[\delta J|_y(g)=\int_a^b\Big(L_y-\frac{d}{dx}L_{y'}\Big)\,g\,dx .\]</div>
+<p>The slope vanishes for every perturbation \(g\) only if the bracket is zero. This is the Euler–Lagrange equation.</p>
+<div class="pf-sim" id="s-variation">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Testing a curve<small>Move the blue curve \(y\) off the extremal with \(c\) and observe the slope of \(J\) at \(\alpha=0\).</small></div>
+    <div class="pf-controls">
+      <button type="button" data-fn="length" class="on">\(L=\sqrt{1+y'^2}\)</button>
+      <button type="button" data-fn="spring">\(L=y'^2+9y^2\)</button>
+      <span class="sep"></span>
+      <button type="button" data-g="one" class="on">\(g=\sin\pi x\)</button>
+      <button type="button" data-g="two">\(\sin2\pi x\)</button>
+      <button type="button" data-g="bump">bump</button>
+      <span class="sep"></span>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <div class="oc-split">
+    <canvas class="pf-main" role="img" aria-label="The curve y, its perturbation y plus alpha g, and the extremal"></canvas>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="Cost as a function of alpha with its tangent at zero"></canvas>
+      <canvas class="oc-c2" role="img" aria-label="Residual of the Euler-Lagrange equation and the perturbation g"></canvas>
+    </div>
+  </div>
+  <div class="oc-sliders">
+    <label class="oc-sl" for="va-alpha"><span>Step \(\alpha\)</span><output></output><input type="range" id="va-alpha" min="-0.6" max="0.6" step="0.01" value="0.32"></label>
+    <label class="oc-sl" for="va-c"><span>Distance \(c\) of \(y\) from the extremal</span><output></output><input type="range" id="va-c" min="-0.5" max="0.5" step="0.01" value="0.3"></label>
+  </div>
+  <div class="pf-readout oc-row">
+    <div><span>\(J(y)\)</span><b data-r="J0"></b></div>
+    <div><span>\(J(y+\alpha g)\)</span><b data-r="J1"></b></div>
+    <div><span>Slope \(\delta J|_y(g)\)</span><b data-r="dJ"></b></div>
+    <div><span>The slope is</span><b data-r="st"></b></div>
+  </div>
+  <div class="pf-legend"><span class="pf-leg"><i style="--c:var(--blue)"></i>curve y</span><span class="pf-leg"><i style="--c:var(--red)"></i>perturbed curve y + αg</span><span class="pf-leg"><i class="d" style="--c:var(--gray)"></i>extremal</span><span class="pf-leg"><i style="--c:var(--purple)"></i>residual; the shaded area is the product with g, whose integral is the slope</span></div>
+</div>
+
+<h3>The second variation and conjugate points</h3>
+<p>An extremal need not be a minimum. Every arc of the equator is an extremal of arc length on the sphere, but it is a shortest path only up to the antipode \(A'\) of its starting point. For an arc of length \(b\) and \(g=\sin(\pi x/b)\),</p>
+<div class="oc-eq"><span class="w"><span>\[\delta^2J|_y(g)=\frac12\int_0^b\big(g'^2-g^2\big)\,dx\]</span><span>\[=\frac b4\Big(\frac{\pi^2}{b^2}-1\Big),\]</span></span></div>
+<p>which is negative for \(b>\pi\). The change of sign occurs where the solution of the Jacobi equation \(v''=-v\), \(v(0)=0\), returns to zero.</p>
+<div class="pf-sim" id="s-sphere">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Is the equator the shortest way from A to B?<small>Set the arc length \(b\), then push the path off the equator with \(\alpha\). Drag the globe to turn it.</small></div>
+    <div class="pf-controls"><button type="button" data-act="short">Short arc</button><button type="button" data-act="long">Beyond the antipode</button></div>
+  </div>
+  <div class="oc-split">
+    <canvas class="pf-main" role="img" aria-label="Globe with an arc of the equator from A to B and a perturbed path"></canvas>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="Length of the perturbed path minus b against alpha"></canvas>
+      <canvas class="oc-c2" role="img" aria-label="Solution of the Jacobi equation"></canvas>
+    </div>
+  </div>
+  <div class="oc-sliders">
+    <label class="oc-sl" for="sp-b"><span>Arc length \(b\)</span><output></output><input type="range" id="sp-b" min="0.6" max="5.6" step="0.02" value="4.2"></label>
+    <label class="oc-sl" for="sp-a"><span>Displacement \(\alpha\)</span><output></output><input type="range" id="sp-a" min="-0.9" max="0.9" step="0.01" value="0.6"></label>
+  </div>
+  <div class="pf-readout oc-row">
+    <div><span>Length along the equator</span><b data-r="L0"></b></div>
+    <div><span>Length of the red path</span><b data-r="L1"></b></div>
+    <div><span>\(\delta^2J|_y(g)\)</span><b data-r="s"></b></div>
+    <div><span>Verdict</span><b data-r="st"></b></div>
+  </div>
+</div>
+
+<h3>Strong minima and the excess function</h3>
+<p>The perturbations above change the slope only slightly. A strong minimum must also survive a large change of slope on a short interval. Weierstrass's condition is</p>
+<div class="oc-eq"><span>\[E(z,w)=L(w)-L(z)-(w-z)\,L'(z)\ge0\]</span><span>\[\text{for all }w,\quad z=y'(x),\]</span></div>
+<p>so the graph of \(L\) must lie above its tangent at the slope that the curve uses. With \(p=L'(z)\), the condition states that \(pw-L(w)\) is largest at \(w=z\), which is the maximum principle in its simplest form.</p>
+<div class="pf-sim" id="s-excess">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Weierstrass excess function<small>Drag \(z\) and \(w\). Red marks the slopes for which \(E&lt;0\).</small></div>
+    <div class="pf-controls">
+      <button type="button" data-fn="quad">\(w^2\)</button>
+      <button type="button" data-fn="well" class="on">\((w^2-1)^2\)</button>
+      <button type="button" data-fn="weak">\(w^2(1-w^2)\)</button>
+      <button type="button" data-fn="len">\(\sqrt{1+w^2}\)</button>
+    </div>
+  </div>
+  <div class="oc-split">
+    <canvas class="pf-main" role="img" aria-label="Graph of L with its tangent at z and the gap E at w"></canvas>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="Least value of E over w for each z"></canvas>
+      <div class="pf-readout">
+        <div><span>\(E(z,w)\)</span><b data-r="E"></b></div>
+        <div><span>Least \(E(z,\cdot)\)</span><b data-r="m"></b></div>
+        <div><span>Legendre: \(L''(z)\)</span><b data-r="dd"></b></div>
+        <div><span>Weierstrass's condition</span><b data-r="st"></b></div>
+      </div>
+    </div>
+  </div>
+  <p class="pf-note">The amber band in the chart marks the slopes where Legendre's condition \(L''(z)\ge0\) fails. Weierstrass's condition excludes more. For \((w^2-1)^2\) it fails for all \(|z|&lt;1\), whereas Legendre's fails only for \(|z|&lt;1/\sqrt3\). For \(w^2(1-w^2)\) and \(z=0\), the curve \(y\equiv0\) is a weak minimum but not a strong one.</p>
+</div>
+</section>
+
+<section id="maximum-principle">
+<h2 class="pf-banner"><span>Chapter 4</span>The maximum principle</h2>
+<p>Let \(H=\langle p,f(x,u)\rangle+p_0L(x,u)\) with \(p_0\le0\). If \(u^*\) is optimal for a problem with free terminal time, there is a costate \(p^*\) such that \((p_0^*,p^*(t))\neq0\) and</p>
+<div class="oc-eq"><span>\[\dot x^*=H_p,\qquad \dot p^*=-H_x,\]</span><span class="w"><span>\[H(x^*,u^*,p^*,p_0^*)\]</span><span>\[=\max_{u\in U}H(x^*,u,p^*,p_0^*)=0 .\]</span></span></div>
+<p>The proof replaces \(u^*\) by another admissible value \(w\) on a short interval ending at time \(b\). To first order, the resulting displacement \(\delta\) of the endpoint is proportional to the width of this needle. If the control is optimal, all displacements lie in a half-space, and the normal to its boundary is the costate \(p^*(t^*)\).</p>
+<div class="pf-sim" id="s-needle">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Needle perturbation<small>Minimum-time transfer of the double integrator \(\ddot x=u\), \(|u|\le1\), from \((-2,0)\) to the origin. The needle takes the value \(w\) just before time \(b\).</small></div>
+    <div class="pf-controls"><button type="button" data-act="rnd">Add random needles</button><button type="button" data-act="clear">Clear</button></div>
+  </div>
+  <div class="oc-split">
+    <canvas class="pf-main" role="img" aria-label="Phase plane with the optimal trajectory and the trajectory perturbed by the needle"></canvas>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="Optimal control and the control with the needle"></canvas>
+      <canvas class="oc-cone" role="img" aria-label="Displacements of the endpoint, all on one side of a line with normal p"></canvas>
+    </div>
+  </div>
+  <div class="oc-sliders">
+    <label class="oc-sl" for="ne-b"><span>Time \(b\)</span><output></output><input type="range" id="ne-b" min="0.3" max="2.8" step="0.01" value="0.8"></label>
+    <label class="oc-sl" for="ne-w"><span>Value \(w\)</span><output></output><input type="range" id="ne-w" min="-1" max="1" step="0.01" value="-0.6"></label>
+    <label class="oc-sl" for="ne-a"><span>Width</span><output></output><input type="range" id="ne-a" min="0.01" max="0.3" step="0.01" value="0.16"></label>
+  </div>
+  <div class="pf-readout oc-row">
+    <div><span>\(\langle p^*(t^*),\delta\rangle\), never positive</span><b data-r="ip"></b></div>
+    <div><span>Displacement of the endpoint</span><b data-r="act"></b></div>
+    <div><span>First-order prediction (gray ring)</span><b data-r="lin"></b></div>
+  </div>
+</div>
+</section>
+
+<section id="time-optimal">
+<h2 class="pf-banner"><span>Chapter 5</span>Time-optimal control</h2>
+<p>For \(\dot x=Ax+bu\) with \(|u|\le1\), maximizing \(H\) gives \(u^*=\operatorname{sgn}\langle p^*,b\rangle\). If \((A,b)\) is controllable, the control is <em>bang-bang</em>: it uses only the extreme values and switches between them. In the phase plane the switches lie on a curve, which turns the optimal control into feedback.</p>
+<div class="pf-sim" id="s-phase">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Phase plane<small>Click or drag to choose the initial state \(x_0\). The target is the origin.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-sys="di" class="on">Double integrator</button>
+      <button type="button" data-sys="osc">Oscillator</button>
+      <button type="button" data-sys="ful">Fuller's problem</button>
+      <span class="sep"></span>
+      <button type="button" data-act="fly" aria-pressed="false">Steer it yourself</button>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <div class="oc-split">
+    <div>
+      <canvas class="pf-main" role="img" aria-label="Phase plane with the switching curve and the optimal trajectory"></canvas>
+      <canvas class="oc-strip" role="img" aria-label="The same motion as a cart on a rail"></canvas>
+      <div class="oc-pad" hidden><button type="button" data-push="-1">◀ u = −1</button><button type="button" data-push="1">u = +1 ▶</button></div>
+    </div>
+    <div class="oc-side">
+      <canvas class="oc-c1" role="img" aria-label="State against time"></canvas>
+      <canvas class="oc-c2" role="img" aria-label="Control against time"></canvas>
+      <div class="pf-readout">
+        <div><span data-l="t">Minimum time t*</span><b data-r="t"></b></div>
+        <div><span>Switches</span><b data-r="n"></b></div>
+        <div class="wide"><span data-l="s">Switching times</span><b data-r="s"></b></div>
+      </div>
+    </div>
+  </div>
+  <p class="pf-note oc-msg" data-t="In the amber region u = −1, elsewhere u = +1. The dark line is the switching curve."></p>
+  <p class="pf-note">The double integrator switches at most once. The oscillator switches every \(\pi\) seconds, so the number of switches grows with the distance from the origin. Fuller's problem has the dynamics of the double integrator and the cost \(\int x_1^2\,dt\). Its optimal control switches infinitely often in finite time, and each arc is 4.13 times shorter than the one before.</p>
+</div>
+
+<h3>Reachable sets</h3>
+<p>The set \(R^t(x_0)\) of states that can be reached at time \(t\) is convex and grows until it touches the target. This first contact occurs at \(t^*\), and the costate \(p^*(t^*)\) is the outward normal of the supporting line there. For linear time-optimal problems the maximum principle is the supporting hyperplane theorem.</p>
+<div class="pf-sim" id="s-reach">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Reachable set of the double integrator<small>Drag \(x_0\) or the time slider.</small></div>
+    <div class="pf-controls"><button type="button" data-act="touch">Go to first contact</button><button type="button" data-act="play">❚❚ Pause</button></div>
+  </div>
+  <canvas class="pf-main" role="img" aria-label="Reachable set growing from the initial state until it touches the origin"></canvas>
+  <div class="oc-sliders"><label class="oc-sl" for="re-t"><span>Time \(t\)</span><output></output><input type="range" id="re-t" min="0.05" max="4" step="0.01" value="2"></label></div>
+  <div class="pf-readout oc-row">
+    <div><span>Time \(t\)</span><b data-r="t"></b></div>
+    <div><span>Minimum time \(t^*\)</span><b data-r="ts"></b></div>
+    <div><span>The target is</span><b data-r="st"></b></div>
+  </div>
+</div>
+</section>
+
+<section id="dynamic-programming">
+<h2 class="pf-banner"><span>Chapter 6</span>Dynamic programming</h2>
+<p>Every final part of an optimal path is itself optimal from the point where it starts. The cost to go \(V\) can therefore be computed backwards from the target, and each edge is examined once:</p>
+<div class="oc-eq">\[V(i)=\min_j\{c_{ij}+V(j)\} .\]</div>
+<div class="pf-sim" id="s-graph">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Cheapest path from A to J<small>Step through the backward sweep. Click a cost to change it.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-act="run">▶ Run the sweep</button>
+      <button type="button" data-act="step">Step</button>
+      <button type="button" data-act="greedy" aria-pressed="false">Show greedy path</button>
+      <button type="button" data-act="rnd">Random costs</button>
+      <button type="button" data-act="reset">Reset</button>
+    </div>
+  </div>
+  <div class="oc-split">
+    <svg class="oc-svg" viewBox="0 0 560 360" role="group" aria-label="Stage graph with ten nodes and twenty weighted edges"></svg>
+    <div class="oc-side">
+      <ul class="oc-list" aria-label="Computed values" tabindex="0"></ul>
+      <div class="pf-readout">
+        <div><span>Optimal cost \(V(A)\)</span><b data-r="V"></b></div>
+        <div><span>Optimal paths</span><b data-r="p"></b></div>
+        <div class="wide"><span>Greedy path (cheapest edge at every node)</span><b data-r="g"></b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3>The Hamilton–Jacobi–Bellman equation</h3>
+<p>In continuous time the same argument gives a partial differential equation for \(V(t,x)\). For minimum time it reads \(\min_{u}\langle V_x,f(x,u)\rangle=-1\) with \(V=0\) on the target. A vehicle of unit airspeed in a wind \(w(x)\) has \(\dot x=w(x)+u\), \(\|u\|\le1\), so</p>
+<div class="oc-eq"><span>\[\|V_x\|-\langle V_x,w(x)\rangle=1 ,\]</span><span>\[u^*(x)=-\frac{V_x}{\|V_x\|} .\]</span></div>
+<p>One solution provides the fastest path from <em>every</em> starting point, with obstacles included as walls.</p>
+<div class="pf-sim" id="s-nav">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Minimum-time navigation<small>Drag the start or the target. Drag anywhere else to draw walls. The equation is solved again after each change.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-wind="none">No wind</button>
+      <button type="button" data-wind="uniform">Uniform</button>
+      <button type="button" data-wind="shear">Shear</button>
+      <button type="button" data-wind="vortex" class="on">Vortex</button>
+      <span class="sep"></span>
+      <button type="button" data-map="open">Open</button>
+      <button type="button" data-map="slalom" class="on">Slalom</button>
+      <button type="button" data-map="rooms">Rooms</button>
+      <span class="sep"></span>
+      <button type="button" data-act="erase" aria-pressed="false">Erase walls</button>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <canvas class="pf-main" role="img" aria-label="Map of the travel time to the target with walls, wind and the fastest path"></canvas>
+  <div class="pf-legend"><span class="pf-leg"><i style="--c:var(--amber)"></i>fastest path</span><span class="pf-leg"><i style="--c:var(--seq1)"></i><span>travel time \(V\), which grows away from the target; curves every <span data-r="dt"></span> time units</span></span></div>
+  <div class="pf-below">
+    <canvas class="oc-c1" role="img" aria-label="Value along the path against time"></canvas>
+    <canvas class="oc-c2" role="img" aria-label="Heading along the path against time"></canvas>
+    <div class="pf-readout">
+      <div><span>Travel time</span><b data-r="T"></b></div>
+      <div><span>Path length</span><b data-r="L"></b></div>
+      <div class="wide"><span>Travel time along the straight line</span><b data-r="S"></b></div>
+    </div>
+  </div>
+  <p class="pf-note">\(V\) decreases at unit rate along the optimal path, as the equation requires. In a uniform wind the heading changes only at walls. In a shear it changes along the whole path (Zermelo's problem). The solution is computed on a grid of 140 × 62 points.</p>
+</div>
+</section>
+
+<section id="regulator">
+<h2 class="pf-banner"><span>Chapter 7</span>The linear quadratic regulator</h2>
+<p>For \(\dot x=Ax+Bu\) and \(J=\int(x^{\mathsf T}Qx+u^{\mathsf T}Ru)\,dt+x(t_1)^{\mathsf T}Mx(t_1)\), the value function is quadratic, \(V=x^{\mathsf T}P(t)x\), and the partial differential equation reduces to an ordinary one:</p>
+<div class="oc-eq"><span>\[-\dot P=PA+A^{\mathsf T}P+Q-PBR^{-1}B^{\mathsf T}P,\]</span><span>\[P(t_1)=M,\]</span><span>\[u^*=-R^{-1}B^{\mathsf T}P(t)\,x .\]</span></div>
+<div class="pf-sim" id="s-riccati">
+  <div class="pf-sim-head"><div class="pf-sim-title">Finite and infinite horizon<small>Scalar system \(\dot x=ax+u\) with \(J=\int_0^T(qx^2+ru^2)\,dt+Mx(T)^2\).</small></div></div>
+  <div class="pf-below" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))">
+    <canvas class="oc-c1" style="height:250px" role="img" aria-label="Solution of the Riccati equation"></canvas>
+    <canvas class="oc-c2" style="height:250px" role="img" aria-label="State and control"></canvas>
+  </div>
+  <div class="oc-sliders" style="--sl:9.5rem">
+    <label class="oc-sl" for="ri-a"><span>Pole \(a\)</span><output></output><input type="range" id="ri-a" min="-2" max="2" step="0.05" value="1"></label>
+    <label class="oc-sl" for="ri-q"><span>State weight \(q\)</span><output></output><input type="range" id="ri-q" min="0.1" max="5" step="0.1" value="1"></label>
+    <label class="oc-sl" for="ri-r"><span>Control weight \(r\)</span><output></output><input type="range" id="ri-r" min="0.1" max="5" step="0.1" value="1"></label>
+    <label class="oc-sl" for="ri-M"><span>Terminal weight \(M\)</span><output></output><input type="range" id="ri-M" min="0" max="6" step="0.1" value="0"></label>
+    <label class="oc-sl" for="ri-T"><span>Horizon \(T\)</span><output></output><input type="range" id="ri-T" min="0.5" max="6" step="0.1" value="4"></label>
+  </div>
+  <div class="pf-readout oc-row">
+    <div><span>\(P(0)\)</span><b data-r="P0"></b></div>
+    <div><span>Limit \(P_\infty\) as \(T\to\infty\)</span><b data-r="Pi"></b></div>
+    <div><span>Open-loop pole</span><b data-r="ol"></b></div>
+    <div><span>Closed-loop pole for \(P_\infty\)</span><b data-r="cl"></b></div>
+  </div>
+  <p class="pf-note">The equation is solved backwards from \(P(T)=M\). Far from the final time \(P\) stays at \(P_\infty\), so a constant gain is nearly optimal on a long horizon.</p>
+</div>
+
+<h3>Balancing a rod on a cart</h3>
+<p>The gain is computed from the linearization about the upright position and applied to the nonlinear model. The weights set the compromise between speed and force. The closed-loop poles stay in the left half-plane for every choice of positive weights.</p>
+<div class="pf-sim" id="s-cart">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">LQR on the nonlinear cart-pole<small>Push the rod, or drag its tip and release it. Click the track to move the set point.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-act="left">◀ Push</button>
+      <button type="button" data-act="right">Push ▶</button>
+      <button type="button" data-act="ctl" class="on" aria-pressed="true">Controller on</button>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <canvas class="pf-main" style="height:300px" role="img" aria-label="Cart balancing a rod"></canvas>
+  <div class="pf-below" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))">
+    <canvas class="oc-c1" role="img" aria-label="Rod angle against time"></canvas>
+    <canvas class="oc-c2" role="img" aria-label="Force against time"></canvas>
+    <canvas class="oc-poles" role="img" aria-label="Open-loop and closed-loop poles"></canvas>
+  </div>
+  <div class="oc-sliders">
+    <label class="oc-sl" for="cp-r"><span>Force weight \(R\)</span><output></output><input type="range" id="cp-r" min="-2" max="2" step="0.05" value="-1"></label>
+    <label class="oc-sl" for="cp-s"><span>Position weight</span><output></output><input type="range" id="cp-s" min="-1" max="2" step="0.05" value="0"></label>
+    <label class="oc-sl" for="cp-t"><span>Angle weight</span><output></output><input type="range" id="cp-t" min="-1" max="3" step="0.05" value="1"></label>
+  </div>
+  <div class="pf-readout oc-row">
+    <div><span>Peak force since the last push</span><b data-r="pk"></b></div>
+    <div><span>Cost since the last push</span><b data-r="J"></b></div>
+    <div><span>Gain \(K\)</span><b data-r="K"></b></div>
+  </div>
+</div>
+</section>
+
+<section id="guidance">
+<h2 class="pf-banner"><span>Chapter 8</span>Optimal guidance</h2>
+<p>A missile that keeps the direction of its line of sight constant while the range closes is on a collision course. Proportional navigation (PN) therefore turns in proportion to the line-of-sight rate \(\dot\lambda\). Linearized about the collision course and with the miss distance as terminal cost, interception is an LQR problem. Its solution for a target that does not maneuver and a missile without lag is</p>
+<div class="oc-eq">\[a_M=N'V_c\,\dot\lambda\quad\text{with}\quad N'=3 .\]</div>
+<p>For a target with constant acceleration \(a_T\) normal to the line of sight, the optimal law adds the term \(\tfrac{N'}{2}a_T\) and is called <em>augmented</em> PN.</p>
+<div class="pf-sim" id="s-pn">
+  <div class="pf-sim-head">
+    <div class="pf-sim-title">Planar interception<small>Speeds 500 m/s and 300 m/s, initial range 6 km, nonlinear kinematics. Gray lines are successive lines of sight.</small></div>
+    <div class="pf-controls">
+      <button type="button" data-pre="he" class="on">Heading error</button>
+      <button type="button" data-pre="lag">Low gain</button>
+      <button type="button" data-pre="man">Maneuvering target</button>
+      <button type="button" data-pre="apn">Same with augmented PN</button>
+      <span class="sep"></span>
+      <button type="button" data-act="aug" aria-pressed="false">Augmented</button>
+      <button type="button" data-act="pin" aria-pressed="false">Pin this run</button>
+      <button type="button" data-act="play">❚❚ Pause</button>
+    </div>
+  </div>
+  <canvas class="pf-main" role="img" aria-label="Trajectories of missile and target with successive lines of sight"></canvas>
+  <div class="oc-sliders">
+    <label class="oc-sl" for="pn-n"><span>Navigation ratio \(N'\)</span><output></output><input type="range" id="pn-n" min="1.8" max="6" step="0.1" value="3"></label>
+    <label class="oc-sl" for="pn-h"><span>Initial heading error</span><output></output><input type="range" id="pn-h" min="-40" max="40" step="1" value="20"></label>
+    <label class="oc-sl" for="pn-a"><span>Target acceleration \(a_T\)</span><output></output><input type="range" id="pn-a" min="-80" max="80" step="5" value="0"></label>
+  </div>
+  <div class="pf-below">
+    <canvas class="oc-c1" role="img" aria-label="Lateral acceleration against time"></canvas>
+    <canvas class="oc-c2" role="img" aria-label="Control effort against navigation ratio"></canvas>
+    <div class="pf-readout">
+      <div><span>Miss distance</span><b data-r="m"></b></div>
+      <div><span>Flight time</span><b data-r="t"></b></div>
+      <div><span>Effort (m²/s³)</span><b data-r="e"></b></div>
+      <div><span>Peak acceleration</span><b data-r="p"></b></div>
+    </div>
+  </div>
+  <p class="pf-note">Effort \(\int a_M^2\,dt\) and peak are taken while the range exceeds 50 m. For a pure heading error the linear theory predicts an effort proportional to \(N'^2/(2N'-3)\), with its minimum at \(N'=3\). Against a constant target acceleration normal to the line of sight, PN needs \(\frac{2N'^2}{(N'-1)(2N'-3)}\,a_T^2t_f\), which decreases with \(N'\), and augmented PN needs \(\frac{N'^2}{4(2N'-3)}\,a_T^2t_f\), again least at \(N'=3\). For \(a_T&lt;0\) the target turns away, its normal acceleration does not stay constant, and the prediction fails.</p>
+</div>
+</section>
+
+<section id="videos">
+<h2 class="pf-banner"><span>Animations</span>Videos of the main examples</h2>
+<div class="oc-videos">
+  <figure><video controls preload="none" poster="media/brachistochrone.jpg" src="media/brachistochrone.mp4"></video><figcaption><b>Brachistochrone.</b> Race of four beads from A to B.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/variation.jpg" src="media/variation.mp4"></video><figcaption><b>First variation.</b> The cost \(J(y+\alpha g)\) as \(\alpha\) varies.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/needle.jpg" src="media/needle.mp4"></video><figcaption><b>Needle perturbation.</b> A needle moves along the optimal control and the endpoint is displaced.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/double_integrator.jpg" src="media/double_integrator.mp4"></video><figcaption><b>Double integrator.</b> State, control and costate from several initial conditions.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/reachable.jpg" src="media/reachable.mp4"></video><figcaption><b>Reachable set.</b> The set grows until it touches the target.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/dynamic_programming.jpg" src="media/dynamic_programming.mp4"></video><figcaption><b>Dynamic programming.</b> Backward sweep on the stage graph.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/cartpole.jpg" src="media/cartpole.mp4"></video><figcaption><b>Cart-pole.</b> Recovery from a tilt of 20° with cheap and with expensive control.</figcaption></figure>
+  <figure><video controls preload="none" poster="media/intercept.jpg" src="media/intercept.mp4"></video><figcaption><b>Interception.</b> Proportional navigation for three navigation ratios.</figcaption></figure>
+</div>
+</section>
+
+<section id="reading">
+<h2 class="pf-banner"><span>References</span>Further reading</h2>
+<ul>
+  <li>D. Liberzon, <em>Calculus of Variations and Optimal Control Theory: A Concise Introduction</em>. Princeton University Press, 2012. The sequence of topics follows this book.</li>
+  <li>D. E. Kirk, <em>Optimal Control Theory: An Introduction</em>. Dover, 2004.</li>
+  <li>M. Athans and P. L. Falb, <em>Optimal Control: An Introduction to the Theory and Its Applications</em>. Dover, 2006.</li>
+  <li>A. E. Bryson and Y.-C. Ho, <em>Applied Optimal Control</em>. Hemisphere, 1975.</li>
+  <li>P. Zarchan, <em>Tactical and Strategic Missile Guidance</em>. AIAA.</li>
+</ul>
+</section>
+
+</main>
+<footer id="footer">
+  <div class="footer-name">Saurabh Kumar</div>
+  Department of Aerospace Engineering, Indian Institute of Technology Bombay<br>
+  <a href="https://ksaurabh006.github.io/">ksaurabh006.github.io</a>
+</footer>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="js/oc-core.js"></script>
+<script src="js/oc-ui.js"></script>
+<script src="js/page.js"></script>
+<script src="js/sims-variations.js"></script>
+<script src="js/sims-control.js"></script>
+</body>
+</html>
